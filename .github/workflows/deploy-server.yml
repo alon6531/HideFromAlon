@@ -14,7 +14,6 @@ on:
 #CI
 jobs:
   build_and_publish:
-    if: github.ref == 'refs/heads/dev'
     runs-on: self-hosted
     steps:
       - name: Checkout repository
@@ -29,7 +28,6 @@ jobs:
 #CD
   deploy-dev:
     needs: build_and_publish
-    if: github.ref == 'refs/heads/dev'
     runs-on: self-hosted
     steps:
       - name: Deploy Staging Server (UDP 9000)
