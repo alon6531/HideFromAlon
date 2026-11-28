@@ -1,0 +1,40 @@
+services:
+  server:
+    build: .
+    image: alonshlit/hide-from-alon:latest
+    container_name: hide-from-alon-dev
+    restart: unless-stopped
+    tty: true
+    ports:
+      - "9000:9000/udp"
+      - "9200:9200/tcp"
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: hide-from-alon-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - server
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: hide-from-alon-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_DASHBOARDS_MIN_REFRESH_INTERVAL=1s
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+    depends_on:
+      - prometheus
+
+volumes:
+  grafana-data:
