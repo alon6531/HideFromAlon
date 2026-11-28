@@ -3,12 +3,7 @@ name: Game Server CI/CD
 on:
   push:
     branches:
-      - 'feature/**'
-    paths:
-      - 'src/Server/**'
-      - 'CMakeLists.txt'
-      - 'Dockerfile'
-      - 'ci-cd_server_grafana.yml'
+      - 'main'
 
 #CI
 jobs:
