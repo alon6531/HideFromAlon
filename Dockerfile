@@ -14,7 +14,4 @@ COPY src/ ./src/
 
 RUN cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --target Server -j$(nproc)
 
-EXPOSE 9000/udp
-EXPOSE 9200/tcp
-
 CMD ["./build/Server"]

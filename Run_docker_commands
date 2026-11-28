@@ -1,4 +1,4 @@
- docker build -t hide-from-alon:v0.2 .
-  docker run -d --name hide-from-alon-dev -p 9000:9000/udp -p 9100:9100/tcp alonshlit/hide-from-alon:latest
+ docker build .
+  docker run -d --name hide-from-alon-dev -p 9000:9000/udp -p 9200:9200/tcp alonshlit/hide-from-alon
  docker exec -it hide-from-alon-dev /bin/bash
  docker logs -f hide-from-alon-dev
