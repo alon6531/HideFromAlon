@@ -1,8 +1,11 @@
-name: Build and Redeploy Game Server
+name: Game Server CI/CD
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
+      - dev
+      - 'feature/**'
     paths:
       - 'src/Server/**'
       - 'CMakeLists.txt'
@@ -10,20 +13,42 @@ on:
       - '.github/workflows/deploy-server.yml'
 
 jobs:
-  deploy:
+  build-and-verify:
     runs-on: self-hosted
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Build new Docker image
-        run: docker build -t hide-from-alon:latest .
+      - name: Build Docker image
+        run: docker build -t hide-from-alon:${{ github.sha }} .
 
-      - name: Stop and delete old container
+      - name: Clean up image on feature branches
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev'
+        shell: powershell
+        run: docker rmi hide-from-alon:${{ github.sha }}
+
+  deploy-dev:
+    needs: build-and-verify
+    if: github.ref == 'refs/heads/dev'
+    runs-on: self-hosted
+    steps:
+      - name: Deploy Staging Server (UDP 9001)
         shell: powershell
         run: |
-          docker rm -f hide-from-alon-server 2>$null
+          docker tag hide-from-alon:${{ github.sha }} hide-from-alon:dev
+          docker rm -f hide-from-alon-dev 2>$null
+          docker run -d --name hide-from-alon-dev -p 9001:9000/udp hide-from-alon:dev
           docker image prune -f
 
-      - name: Start new container
-        run: docker run -d --name hide-from-alon-server -p 9000:9000/udp hide-from-alon:latest
+  deploy-prod:
+    needs: build-and-verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+    steps:
+      - name: Deploy Production Server (UDP 9000)
+        shell: powershell
+        run: |
+          docker tag hide-from-alon:${{ github.sha }} hide-from-alon:latest
+          docker rm -f hide-from-alon-server 2>$null
+          docker run -d --name hide-from-alon-server -p 9000:9000/udp hide-from-alon:latest
+          docker image prune -f
