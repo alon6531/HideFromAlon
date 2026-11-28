@@ -31,7 +31,7 @@ bool NetServer::initialize(enet_uint16 port, size_t max_peers, size_t channel_li
         return false;
     }
 
-    std::cout << "Server listening on IP: " << address.host << "UDP port " << port << "\n" << std::endl;
+    std::cout << "Server listening on IP: " << address.host << "UDP port haha" << port << "\n" << std::endl;
     return true;
 
 }
