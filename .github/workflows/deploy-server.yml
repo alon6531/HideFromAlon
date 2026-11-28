@@ -11,6 +11,7 @@ on:
       - 'Dockerfile'
       - '.github/workflows/deploy-server.yml'
 
+#CI
 jobs:
   build_and_publish:
     runs-on: self-hosted
@@ -24,3 +25,16 @@ jobs:
           docker build . --tag alonshlit/hide-from-alon:latest
           docker push alonshlit/hide-from-alon:latest
 
+
+#CD
+deploy-dev:
+  needs: build_and_publish
+  if: github.ref == 'refs/heads/dev'
+  runs-on: self-hosted
+  steps:
+    - name: Deploy Staging Server (UDP 9000)
+      run: |
+        docker pull alonshlit/hide-from-alon:latest
+        if (docker ps -aq -f name=^/hide-from-alon-dev$) { docker rm -f hide-from-alon-dev }
+        docker run --rm -p 9000:9000/udp alonshlit/hide-from-alon:latest
+        docker image prune -f
