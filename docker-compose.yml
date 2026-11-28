@@ -6,8 +6,11 @@ services:
     restart: unless-stopped
     tty: true
     ports:
-      - "9000:9000/udp"
-      - "9200:9200/tcp"
+      - "${GAME_PORT}:${GAME_PORT}/udp"
+      - "${METRICS_PORT}:9200/tcp"
+    environment:
+        - SERVER_PORT=${GAME_PORT}
+        - METRICS_PORT=${METRICS_PORT}
 
   prometheus:
     image: prom/prometheus:latest

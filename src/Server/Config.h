@@ -10,7 +10,7 @@
 
 struct ServerConfig {
     uint16_t server_port = 9000;
-    uint16_t prometheus_port = 9200;
+    uint16_t metric_port = 9200;
     size_t max_peers = 10;
     size_t channel_limit = 2;
     int tick_rate = 30;
@@ -20,7 +20,7 @@ struct ServerConfig {
     static ServerConfig from_env() {
         ServerConfig cfg;
         cfg.server_port          = static_cast<enet_uint16>(read_int("SERVER_PORT", cfg.server_port));
-        cfg.prometheus_port      = static_cast<enet_uint16>(read_int("PROMETHEUS_PORT", cfg.prometheus_port));
+        cfg.metric_port      = static_cast<enet_uint16>(read_int("METRICS_PORT", cfg.metric_port));
         cfg.max_peers     = static_cast<size_t>(read_int("MAX_PEERS", static_cast<int>(cfg.max_peers)));
         cfg.channel_limit = static_cast<size_t>(read_int("CHANNEL_LIMIT", static_cast<int>(cfg.channel_limit)));
         cfg.tick_rate     = read_int("TICK_RATE", cfg.tick_rate);

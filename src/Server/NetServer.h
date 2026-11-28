@@ -17,7 +17,7 @@ public:
     NetServer() = default;
     ~NetServer();
 
-    bool initialize(enet_uint16 server_port, size_t max_peers, size_t channel_limit, enet_uint16 prometheus_port);
+    bool initialize(enet_uint16 server_port, size_t max_peers, size_t channel_limit, enet_uint16 metric_port);
     void run();
 
 private:
