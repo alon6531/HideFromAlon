@@ -17,6 +17,20 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(enet)
 
+# prometheus-cpp (options must be set BEFORE FetchContent_MakeAvailable)
+set(ENABLE_TESTING OFF CACHE BOOL "" FORCE)
+set(ENABLE_PUSH OFF CACHE BOOL "" FORCE)
+set(ENABLE_COMPRESSION OFF CACHE BOOL "" FORCE)
+set(USE_THIRDPARTY_LIBRARIES ON CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+        prometheus-cpp
+        GIT_REPOSITORY https://github.com/jupp0r/prometheus-cpp.git
+        GIT_TAG v1.3.0
+        GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(prometheus-cpp)
+
 # Server
 add_executable(Server
         src/Server/main.cpp
@@ -28,27 +42,10 @@ target_include_directories(Server PRIVATE
         "${enet_SOURCE_DIR}/include"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Server"
 )
-
-target_link_libraries(Server PRIVATE enet)
-
-# prometheus
-FetchContent_Declare(
-        prometheus-cpp
-        GIT_REPOSITORY https://github.com/jupp0r/prometheus-cpp.git
-        GIT_TAG v1.3.0
-)
-set(ENABLE_TESTING OFF CACHE BOOL "" FORCE)
-set(ENABLE_PUSH OFF CACHE BOOL "" FORCE)
-set(ENABLE_COMPRESSION OFF CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(prometheus-cpp)
-
-target_link_libraries(Server PRIVATE prometheus-cpp::pull)
+target_link_libraries(Server PRIVATE enet prometheus-cpp::pull)
 
 # Client
 add_executable(Client
-        src/Client/main.cpp
-        src/Client/NetClient.cpp
-        src/Client/NetClient.h
         src/Client/main.cpp
         src/Client/NetClient.cpp
         src/Client/NetClient.h
