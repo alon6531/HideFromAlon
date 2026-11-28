@@ -3,7 +3,6 @@ name: Game Server CI/CD
 on:
   push:
     branches:
-      - dev
       - 'feature/**'
     paths:
       - 'src/Server/**'
@@ -34,5 +33,5 @@ jobs:
         run: |
           docker pull alonshlit/hide-from-alon:latest
           if (docker ps -aq -f name=^/hide-from-alon-dev$) { docker rm -f hide-from-alon-dev }
-          docker run -d --name hide-from-alon-dev -p 9000:9000/udp alonshlit/hide-from-alon:latest
+          docker run -d --name hide-from-alon-dev -p 9000:9000/udp -p 9100:9100/tcp alonshlit/hide-from-alon:latest
           docker image prune -f
