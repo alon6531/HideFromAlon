@@ -10,7 +10,7 @@
 
 struct ServerConfig {
     uint16_t server_port = 9000;
-    uint16_t prometheus_port = 9100;
+    uint16_t prometheus_port = 9200;
     size_t max_peers = 10;
     size_t channel_limit = 2;
     int tick_rate = 30;
