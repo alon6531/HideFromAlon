@@ -33,5 +33,5 @@ jobs:
         run: |
           docker pull alonshlit/hide-from-alon:latest
           if (docker ps -aq -f name=^/hide-from-alon-dev$) { docker rm -f hide-from-alon-dev }
-          docker run -d --name hide-from-alon-dev -p 9000:9000/udp -p 9100:9200/tcp alonshlit/hide-from-alon:latest
+          docker run -d --name hide-from-alon-dev -p 9000:9000/udp -p 9200:9200/tcp alonshlit/hide-from-alon:latest
           docker image prune -f
