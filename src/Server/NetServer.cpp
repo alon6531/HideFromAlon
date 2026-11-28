@@ -25,7 +25,7 @@ bool NetServer::initialize(enet_uint16 server_port, size_t max_peers, size_t cha
     init_prometheus(prometheus_port);
 
     std::cout << "Server listening on UDP port " << server_port
-              << " | Metrics on http://" << prometheus_port << "/metrics\n";
+              << " | Metrics on http://0.0.0.0" << prometheus_port << "/metrics\n";
     return true;
 }
 
@@ -71,7 +71,7 @@ void NetServer::init_prometheus(enet_uint16 prometheus_port) {
         .Register(*registry);
     bytes_received = &bytes_family.Add({});
 
-    std::string metric_address = std::to_string(address.host) + ":" + std::to_string(prometheus_port);
+    std::string metric_address = "0.0.0.0:" + std::to_string(prometheus_port);
     exposer = std::make_unique<prometheus::Exposer>(metric_address);
     exposer->RegisterCollectable(registry);
 
