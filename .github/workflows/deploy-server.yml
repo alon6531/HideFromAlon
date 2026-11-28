@@ -1,0 +1,29 @@
+name: Build and Redeploy Game Server
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/Server/**'
+      - 'CMakeLists.txt'
+      - 'Dockerfile'
+      - '.github/workflows/deploy-server.yml'
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build new Docker image
+        run: docker build -t hide-from-alon:latest .
+
+      - name: Stop and delete old container
+        shell: powershell
+        run: |
+          docker rm -f hide-from-alon-server 2>$null
+          docker image prune -f
+
+      - name: Start new container
+        run: docker run -d --name hide-from-alon-server -p 9000:9000/udp hide-from-alon:latest
