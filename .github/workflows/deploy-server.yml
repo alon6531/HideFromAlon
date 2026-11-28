@@ -20,7 +20,7 @@ jobs:
 
       - name: Build and push the image
         run: |
-          docker login --username alonshlit --password ${{ secrets.DR_PASS }}
+          docker login -u alonshlit --password ${{ secrets.DR_PASS }}
           docker build . --tag alonshlit/hide-from-alon:latest
           docker push alonshlit/hide-from-alon:latest
 
