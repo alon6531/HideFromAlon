@@ -7,7 +7,7 @@ int main() {
     const ServerConfig cfg = ServerConfig::from_env();
 
     NetServer server;
-    if (!server.initialize(cfg.port, cfg.max_peers, cfg.channel_limit)) {
+    if (!server.initialize(cfg.server_port, cfg.max_peers, cfg.channel_limit, cfg.prometheus_port)) {
         return 1;
     }
 
