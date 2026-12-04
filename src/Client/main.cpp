@@ -16,7 +16,7 @@ int main() {
 
 
 
-    ClientSettings settings = ClientSettings::load("Config/startup_settings.json");
+    ClientSettings settings = ClientSettings::load("Config/settings.json");
     GameEngine engine("HideFromAlon", std::move(settings));
     engine.run(StateID::Menu);
 

@@ -53,8 +53,10 @@ private:
     std::optional<sf::Text> subtitleText;
     std::optional<UiButton> loginButton;
     std::optional<UiButton> createPlayerButton;
+    std::optional<UiButton> settingsButton;
 
     StateID pendingTransition{StateID::None};
+
 };
 
 

@@ -88,13 +88,13 @@ if(BUILD_CLIENT)
             src/Client/engine/states/MenuState.h
             src/Client/engine/Ui/UiButton.h
             src/Client/engine/Ui/UiBasics.h
-    )
-
-    add_custom_command(TARGET Client POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Client>/Config"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/Client/Config/startup_settings.json"
-            "$<TARGET_FILE_DIR:Client>/Config/startup_settings.json"
+            src/Client/engine/states/LoginState.cpp
+            src/Client/engine/states/LoginState.h
+            src/Client/engine/Ui/UiTextField.h
+            src/Client/engine/states/CreatePlayerState.cpp
+            src/Client/engine/states/CreatePlayerState.h
+            src/Client/engine/states/SettingsState.cpp
+            src/Client/engine/states/SettingsState.h
     )
 
     target_include_directories(Client PRIVATE

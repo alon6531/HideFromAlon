@@ -13,10 +13,11 @@ enum class StateID {
     Menu,
     Login,
     CreatePlayer,
+    Settings,
     Game,
+    Pop,
     Quit
 };
-
 class State {
 public:
     explicit State(AppContext& context) : m_context(context) {}

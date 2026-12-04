@@ -4,12 +4,9 @@
 #include <SFML/Window/Event.hpp>
 #include <SFML/Window/Mouse.hpp>
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
-#include <filesystem>
 #include <nlohmann/json.hpp>
-
 
 MenuState::MenuState(AppContext& ctx)
     : State(ctx),
@@ -25,6 +22,7 @@ MenuState::MenuState(AppContext& ctx)
 
         loginButton.emplace(font, "Login", 26);
         createPlayerButton.emplace(font, "Create Player", 26);
+        settingsButton.emplace(font, "Settings", 26);
 
         loadingTitleText.emplace(font, "Connecting to Server...", 32);
         loadingTitleText->setFillColor(sf::Color(240, 245, 255));
@@ -115,22 +113,25 @@ void MenuState::layoutUi() {
     if (createPlayerButton) {
         createPlayerButton->setCenter({cx, h * 0.50f + btnSpacing}, btnSize);
     }
+    if (settingsButton) {
+        settingsButton->setCenter({cx, h * 0.50f + btnSpacing * 2.f}, btnSize);
+    }
 
     const float radius = std::clamp(minDim * 0.036f, 18.f, 48.f);
     spinnerRing.setRadius(radius);
     spinnerRing.setOrigin({radius, radius});
     spinnerRing.setOutlineThickness(std::max(2.f, radius * 0.15f));
-    spinnerRing.setPosition({cx, h * 0.47f});
+    spinnerRing.setPosition({cx, h * 0.45f});
 
     if (loadingTitleText) {
         loadingTitleText->setCharacterSize(static_cast<unsigned int>(std::clamp(minDim * 0.044f, 20.f, 54.f)));
         centerTextOrigin(*loadingTitleText);
-        loadingTitleText->setPosition({cx, h * 0.56f});
+        loadingTitleText->setPosition({cx, h * 0.54f});
     }
     if (loadingStatusText) {
         loadingStatusText->setCharacterSize(static_cast<unsigned int>(std::clamp(minDim * 0.025f, 13.f, 32.f)));
         centerTextOrigin(*loadingStatusText);
-        loadingStatusText->setPosition({cx, h * 0.62f});
+        loadingStatusText->setPosition({cx, h * 0.60f});
     }
 }
 
@@ -143,19 +144,24 @@ StateID MenuState::handleEvent(const sf::Event& event) {
         }
     }
 
-    if (serverHealthy.load()) {
-        if (const auto* moved = event.getIf<sf::Event::MouseMoved>()) {
-            const sf::Vector2f mousePos = context.window.mapPixelToCoords(moved->position);
+    const bool healthy = serverHealthy.load();
+
+    if (const auto* moved = event.getIf<sf::Event::MouseMoved>()) {
+        const sf::Vector2f mousePos = context.window.mapPixelToCoords(moved->position);
+        if (healthy) {
             if (loginButton) loginButton->updateHover(mousePos);
             if (createPlayerButton) createPlayerButton->updateHover(mousePos);
-        } else if (const auto* pressed = event.getIf<sf::Event::MouseButtonPressed>()) {
-            if (pressed->button == sf::Mouse::Button::Left) {
-                const sf::Vector2f clickPos = context.window.mapPixelToCoords(pressed->position);
-                if (loginButton && loginButton->contains(clickPos)) {
-                    pendingTransition = StateID::Login;
-                } else if (createPlayerButton && createPlayerButton->contains(clickPos)) {
-                    pendingTransition = StateID::CreatePlayer;
-                }
+        }
+        if (settingsButton) settingsButton->updateHover(mousePos);
+    } else if (const auto* pressed = event.getIf<sf::Event::MouseButtonPressed>()) {
+        if (pressed->button == sf::Mouse::Button::Left) {
+            const sf::Vector2f clickPos = context.window.mapPixelToCoords(pressed->position);
+            if (healthy && loginButton && loginButton->contains(clickPos)) {
+                pendingTransition = StateID::Login;
+            } else if (healthy && createPlayerButton && createPlayerButton->contains(clickPos)) {
+                pendingTransition = StateID::CreatePlayer;
+            } else if (settingsButton && settingsButton->contains(clickPos)) {
+                pendingTransition = StateID::Settings;
             }
         }
     }
@@ -192,10 +198,12 @@ void MenuState::render() {
         context.window.draw(spinnerRing);
         if (loadingTitleText) context.window.draw(*loadingTitleText);
         if (loadingStatusText) context.window.draw(*loadingStatusText);
+        if (settingsButton) settingsButton->draw(context.window);
         return;
     }
 
     if (subtitleText) context.window.draw(*subtitleText);
     if (loginButton) loginButton->draw(context.window);
     if (createPlayerButton) createPlayerButton->draw(context.window);
+    if (settingsButton) settingsButton->draw(context.window);
 }

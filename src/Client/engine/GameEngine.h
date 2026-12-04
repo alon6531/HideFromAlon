@@ -27,7 +27,7 @@ private:
     bool isRunning = true;
 
 
-    std::unique_ptr<State> currentState;
+    std::vector<std::unique_ptr<State>> stateStack;
 };
 
 #endif //HIDEFROMALON_ENGINE_H

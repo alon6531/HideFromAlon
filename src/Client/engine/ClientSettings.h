@@ -1,6 +1,7 @@
 #pragma once
 
 #include <SFML/Window/VideoMode.hpp>
+#include <array>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -19,13 +20,10 @@ struct ClientSettings {
     unsigned short apiPort{8080};
     std::optional<std::string> playerName = std::nullopt;
 
-    static ClientSettings load(
-        const std::string& startupPath = "Config/startup_settings.json",
-        const std::string& path = "Config/settings.json"
-    ) {
+    static ClientSettings load(const std::string& path = "Config/settings.json") {
         namespace fs = std::filesystem;
         const sf::VideoMode desktop = sf::VideoMode::getDesktopMode();
-        ClientSettings cfg{desktop.size.x, desktop.size.y, 60, false, "127.0.0.1", 8080, "Alon"};
+        ClientSettings cfg{desktop.size.x, desktop.size.y, 60, false, "127.0.0.1", 8080, std::nullopt};
 
         std::cout << "[Settings] CWD: " << fs::current_path() << "\n";
 
@@ -45,12 +43,7 @@ struct ClientSettings {
             return std::nullopt;
         };
 
-        std::optional<fs::path> activeFile = findFile(path);
-        if (!activeFile) {
-            activeFile = findFile(startupPath);
-        }
-
-        if (activeFile) {
+        if (const std::optional<fs::path> activeFile = findFile(path)) {
             std::ifstream file(*activeFile);
             const nlohmann::json data = nlohmann::json::parse(file, nullptr, false);
             if (!data.is_discarded()) {
@@ -79,7 +72,8 @@ struct ClientSettings {
                 std::cerr << "[Settings] INVALID JSON in: " << *activeFile << "\n";
             }
         } else {
-            std::cerr << "[Settings] Neither settings.json nor startup_settings.json found!\n";
+            std::cout << "[Settings] settings.json not found, using defaults.\n";
+            cfg.save(path);
         }
 
         applyEnvOverrides(cfg);
@@ -101,7 +95,7 @@ struct ClientSettings {
                 {"api_port", apiPort}
             }},
             {"player", {
-            {"name", playerName ? nlohmann::json(*playerName) : nlohmann::json(nullptr)}
+                {"name", playerName ? nlohmann::json(*playerName) : nlohmann::json(nullptr)}
             }}
         };
 

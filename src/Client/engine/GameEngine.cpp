@@ -3,7 +3,11 @@
 //
 
 #include "GameEngine.h"
+
+#include "states/CreatePlayerState.h"
+#include "states/LoginState.h"
 #include "states/MenuState.h"
+#include "states/SettingsState.h"
 
 GameEngine::GameEngine(const std::string& title, ClientSettings cfg)
     : settings(std::move(cfg)),
@@ -39,8 +43,8 @@ void GameEngine::run(StateID initialState) {
 }
 
 void GameEngine::update(float deltaTime) {
-    if (currentState) {
-        const StateID nextState = currentState->update(deltaTime);
+    if (!stateStack.empty()) {
+        const StateID nextState = stateStack.back()->update(deltaTime);
         if (nextState != StateID::None) {
             changeState(nextState);
         }
@@ -49,8 +53,8 @@ void GameEngine::update(float deltaTime) {
 
 void GameEngine::render() {
     window.clear(sf::Color(24, 26, 32));
-    if (currentState) {
-        currentState->render();
+    if (!stateStack.empty()) {
+        stateStack.back()->render();
     }
     window.display();
 }
@@ -60,8 +64,8 @@ void GameEngine::handleEvent(const sf::Event& event) {
 
     if (event.is<sf::Event::Closed>()) {
         nextState = StateID::Quit;
-    } else if (currentState) {
-        nextState = currentState->handleEvent(event);
+    } else if (!stateStack.empty()) {
+        nextState = stateStack.back()->handleEvent(event);
     }
 
     if (nextState != StateID::None) {
@@ -70,29 +74,47 @@ void GameEngine::handleEvent(const sf::Event& event) {
 }
 
 void GameEngine::changeState(StateID nextId) {
-    if (currentState) {
-        currentState->onExit();
-        currentState.reset();
-    }
+    if (nextId == StateID::Settings) {
+        stateStack.push_back(std::make_unique<SettingsState>(context));
+        stateStack.back()->onEnter();
+    } else if (nextId == StateID::Pop) {
+        if (stateStack.size() > 1) {
+            stateStack.back()->onExit();
+            stateStack.pop_back();
+        }
+    } else {
+        while (!stateStack.empty()) {
+            stateStack.back()->onExit();
+            stateStack.pop_back();
+        }
 
-    switch (nextId) {
-        case StateID::Menu:
-            currentState = std::make_unique<MenuState>(context);
-            break;
-        case StateID::Game:
-            // currentState = std::make_unique<GameState>(context);
-            isRunning = false;
-            window.close();
-            break;
-        case StateID::Quit:
-        case StateID::None:
-        default:
-            isRunning = false;
-            window.close();
-            break;
-    }
+        std::unique_ptr<State> nextState = nullptr;
+        switch (nextId) {
+            case StateID::Menu:
+                nextState = std::make_unique<MenuState>(context);
+                break;
+            case StateID::Login:
+                nextState = std::make_unique<LoginState>(context);
+                break;
+            case StateID::CreatePlayer:
+                nextState = std::make_unique<CreatePlayerState>(context);
+                break;
+            case StateID::Game:
+                // nextState = std::make_unique<GameState>(context);
+                isRunning = false;
+                window.close();
+                break;
+            case StateID::Quit:
+            case StateID::None:
+            default:
+                isRunning = false;
+                window.close();
+                break;
+        }
 
-    if (currentState) {
-        currentState->onEnter();
+        if (nextState) {
+            stateStack.push_back(std::move(nextState));
+            stateStack.back()->onEnter();
+        }
     }
 }
