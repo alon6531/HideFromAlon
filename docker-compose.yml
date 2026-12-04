@@ -1,4 +1,21 @@
 services:
+  homepage:
+    build:
+      context: ./homepage
+      dockerfile: Dockerfile
+    image: alonshlit/hide-from-alon-homepage:latest
+    container_name: hide-from-alon-homepage
+    restart: unless-stopped
+    ports:
+      - "${HOMEPAGE_PORT}:${HOMEPAGE_PORT}/tcp"
+    environment:
+      - HOMEPAGE_HOST=${HOMEPAGE_HOST}
+      - HOMEPAGE_PORT=${HOMEPAGE_PORT}
+      - GAME_PORT=${GAME_PORT}
+    volumes:
+      - ./homepage/app:/app/app
+    command: [ "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "${HOMEPAGE_PORT}", "--reload" ]
+
   server:
     build:
       context: .
