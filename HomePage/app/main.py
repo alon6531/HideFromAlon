@@ -1,6 +1,6 @@
 from fastapi import FastAPI
-from app.server import ServerInfo
-from app.config import settings
+from app.schemas.server import ServerInfo
+from app.core.config import settings
 
 app = FastAPI()
 

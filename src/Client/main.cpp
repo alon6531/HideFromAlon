@@ -6,6 +6,8 @@
 
 #include <iostream>
 #include <string>
+#include <SFML/Graphics.hpp>
+#include "engine/GameEngine.h"
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -13,37 +15,11 @@ int main() {
     std::cout << std::unitbuf;
 
 
-    NetClient client;
-    if (!client.connect("172.25.107.126", 9500)) {
-        return 1;
-    }
 
-    client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!"); client.send_message("Hello from Alon!");
-     client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!"); client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!"); client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!");
-    client.send_message("Hello from Alon!");
-     client.send_message("Hello from Alon!");
+    ClientSettings settings = ClientSettings::load("Config/startup_settings.json");
+    GameEngine engine("HideFromAlon", std::move(settings));
+    engine.run(StateID::Menu);
 
-
-    // Keep client alive and poll for ~2 seconds so you see the server's reply
-    for (int i = 0; i < 120 && client.is_connected(); ++i) {
-        client.poll(16);
-    }
-
-    while (true) {
-
-    }
 
     return 0;
 }
