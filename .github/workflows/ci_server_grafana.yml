@@ -18,16 +18,3 @@ jobs:
           echo "${{ secrets.DR_PASS }}" | docker login -u alonshlit --password-stdin
           docker build . --tag alonshlit/hide-from-alon:latest
           docker push alonshlit/hide-from-alon:latest
-
-  # CD
-  deploy-dev:
-    needs: build_and_publish
-    runs-on: self-hosted
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Deploy Staging Server (UDP 9000)
-        run: |
-          docker pull alonshlit/hide-from-alon:latest
-          docker compose up -d
