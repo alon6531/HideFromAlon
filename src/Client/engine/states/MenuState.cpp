@@ -1,76 +1,15 @@
 #include "MenuState.h"
+#include <SFML/Graphics/View.hpp>
 #include <SFML/Network/Http.hpp>
 #include <SFML/Window/Event.hpp>
 #include <SFML/Window/Mouse.hpp>
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <nlohmann/json.hpp>
 
-namespace {
-bool tryLoadDefaultFont(sf::Font& outFont) {
-    const std::array<std::string, 4> candidates = {
-        "assets/fonts/font.ttf",
-        "src/Client/assets/fonts/font.ttf",
-        "C:/Windows/Fonts/segoeui.ttf",
-        "C:/Windows/Fonts/arial.ttf"
-    };
-
-    bool loaded = false;
-    for (const auto& path : candidates) {
-        if (!loaded && std::filesystem::exists(path)) {
-            loaded = outFont.openFromFile(path);
-        }
-    }
-    return loaded;
-}
-
-void centerTextOrigin(sf::Text& text) {
-    const sf::FloatRect bounds = text.getLocalBounds();
-    text.setOrigin({
-        bounds.position.x + bounds.size.x * 0.5f,
-        bounds.position.y + bounds.size.y * 0.5f
-    });
-}
-} // namespace
-
-MenuState::UiButton::UiButton(const sf::Font& f, const std::string& text, unsigned int charSize)
-    : label(f, text, charSize) {
-    box.setFillColor(sf::Color(44, 52, 68));
-    box.setOutlineThickness(2.f);
-    box.setOutlineColor(sf::Color(92, 114, 150));
-    label.setFillColor(sf::Color(240, 244, 250));
-}
-
-void MenuState::UiButton::setCenter(sf::Vector2f center, sf::Vector2f size) {
-    box.setSize(size);
-    box.setOrigin(size * 0.5f);
-    box.setPosition(center);
-
-    centerTextOrigin(label);
-    label.setPosition(center);
-}
-
-void MenuState::UiButton::updateHover(sf::Vector2f mousePos) {
-    hovered = contains(mousePos);
-    if (hovered) {
-        box.setFillColor(sf::Color(66, 82, 110));
-        box.setOutlineColor(sf::Color(140, 185, 255));
-    } else {
-        box.setFillColor(sf::Color(44, 52, 68));
-        box.setOutlineColor(sf::Color(92, 114, 150));
-    }
-}
-
-bool MenuState::UiButton::contains(sf::Vector2f point) const {
-    return box.getGlobalBounds().contains(point);
-}
-
-void MenuState::UiButton::draw(sf::RenderTarget& target) const {
-    target.draw(box);
-    target.draw(label);
-}
 
 MenuState::MenuState(AppContext& ctx)
     : State(ctx),
@@ -81,10 +20,11 @@ MenuState::MenuState(AppContext& ctx)
         titleText->setFillColor(sf::Color(245, 248, 255));
         titleText->setStyle(sf::Text::Bold);
 
-        subtitleText.emplace(font, "Player: " + context.settings.playerName, 20);
+        subtitleText.emplace(font, "created by Alon6531", 20);
         subtitleText->setFillColor(sf::Color(160, 175, 200));
 
-        startButton.emplace(font, "Start", 28);
+        loginButton.emplace(font, "Login", 26);
+        createPlayerButton.emplace(font, "Create Player", 26);
 
         loadingTitleText.emplace(font, "Connecting to Server...", 32);
         loadingTitleText->setFillColor(sf::Color(240, 245, 255));
@@ -93,11 +33,8 @@ MenuState::MenuState(AppContext& ctx)
         loadingStatusText->setFillColor(sf::Color(155, 175, 205));
     }
 
-    spinnerRing.setRadius(26.f);
     spinnerRing.setPointCount(32);
-    spinnerRing.setOrigin({26.f, 26.f});
     spinnerRing.setFillColor(sf::Color::Transparent);
-    spinnerRing.setOutlineThickness(4.f);
     spinnerRing.setOutlineColor(sf::Color(110, 175, 255));
 
     layoutUi();
@@ -106,6 +43,7 @@ MenuState::MenuState(AppContext& ctx)
 
 MenuState::~MenuState() {
     stopHealthWorker.store(true);
+    healthCv.notify_all();
 }
 
 void MenuState::startHealthCheck() {
@@ -116,20 +54,29 @@ void MenuState::startHealthCheck() {
         sf::Http http("http://" + host, port);
         sf::Http::Request request("/health", sf::Http::Request::Method::Get);
 
-        while (!stopHealthWorker.load() && !serverHealthy.load()) {
-            healthAttempts.fetch_add(1);
+        while (!stopHealthWorker.load()) {
+            if (!serverHealthy.load()) {
+                healthAttempts.fetch_add(1);
+            }
+
             const sf::Http::Response response = http.sendRequest(request, sf::seconds(1.5f));
+            bool isOk = false;
 
             if (response.getStatus() == sf::Http::Response::Status::Ok) {
                 const nlohmann::json data = nlohmann::json::parse(response.getBody(), nullptr, false);
-                const bool isOk = data.is_discarded() || data.value("status", "ok") == "ok";
-                if (isOk) {
-                    serverHealthy.store(true);
-                }
+                isOk = data.is_discarded() || data.value("status", "ok") == "ok";
             }
 
-            if (!stopHealthWorker.load() && !serverHealthy.load()) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            if (isOk && !serverHealthy.load()) {
+                healthAttempts.store(0);
+            }
+            serverHealthy.store(isOk);
+
+            if (!stopHealthWorker.load()) {
+                std::unique_lock<std::mutex> lock(healthMutex);
+                healthCv.wait_for(lock, std::chrono::seconds(5), [this]() {
+                    return stopHealthWorker.load();
+                });
             }
         }
     });
@@ -137,29 +84,53 @@ void MenuState::startHealthCheck() {
 
 void MenuState::layoutUi() {
     const sf::Vector2u winSize = context.window.getSize();
-    const float cx = static_cast<float>(winSize.x) * 0.5f;
-    const float cy = static_cast<float>(winSize.y) * 0.5f;
+    const float w = static_cast<float>(winSize.x);
+    const float h = static_cast<float>(winSize.y);
+    const float cx = w * 0.5f;
+    const float minDim = std::min(w, h);
+
+    // Keep 1:1 pixel mapping when window is resized
+    context.window.setView(sf::View(sf::FloatRect({0.f, 0.f}, {w, h})));
 
     if (titleText) {
+        titleText->setCharacterSize(static_cast<unsigned int>(std::clamp(minDim * 0.088f, 32.f, 110.f)));
         centerTextOrigin(*titleText);
-        titleText->setPosition({cx, cy - 150.f});
+        titleText->setPosition({cx, h * 0.24f});
     }
     if (subtitleText) {
+        subtitleText->setCharacterSize(static_cast<unsigned int>(std::clamp(minDim * 0.028f, 14.f, 36.f)));
         centerTextOrigin(*subtitleText);
-        subtitleText->setPosition({cx, cy - 95.f});
-    }
-    if (startButton) {
-        startButton->setCenter({cx, cy + 10.f}, {260.f, 58.f});
+        subtitleText->setPosition({cx, h * 0.33f});
     }
 
-    spinnerRing.setPosition({cx, cy - 15.f});
+    const sf::Vector2f btnSize{
+        std::clamp(w * 0.22f, 200.f, 420.f),
+        std::clamp(h * 0.075f, 44.f, 84.f)
+    };
+    const float btnSpacing = btnSize.y * 1.35f;
+
+    if (loginButton) {
+        loginButton->setCenter({cx, h * 0.50f}, btnSize);
+    }
+    if (createPlayerButton) {
+        createPlayerButton->setCenter({cx, h * 0.50f + btnSpacing}, btnSize);
+    }
+
+    const float radius = std::clamp(minDim * 0.036f, 18.f, 48.f);
+    spinnerRing.setRadius(radius);
+    spinnerRing.setOrigin({radius, radius});
+    spinnerRing.setOutlineThickness(std::max(2.f, radius * 0.15f));
+    spinnerRing.setPosition({cx, h * 0.47f});
+
     if (loadingTitleText) {
+        loadingTitleText->setCharacterSize(static_cast<unsigned int>(std::clamp(minDim * 0.044f, 20.f, 54.f)));
         centerTextOrigin(*loadingTitleText);
-        loadingTitleText->setPosition({cx, cy + 45.f});
+        loadingTitleText->setPosition({cx, h * 0.56f});
     }
     if (loadingStatusText) {
+        loadingStatusText->setCharacterSize(static_cast<unsigned int>(std::clamp(minDim * 0.025f, 13.f, 32.f)));
         centerTextOrigin(*loadingStatusText);
-        loadingStatusText->setPosition({cx, cy + 85.f});
+        loadingStatusText->setPosition({cx, h * 0.62f});
     }
 }
 
@@ -169,20 +140,21 @@ StateID MenuState::handleEvent(const sf::Event& event) {
     } else if (const auto* key = event.getIf<sf::Event::KeyPressed>()) {
         if (key->code == sf::Keyboard::Key::Escape) {
             pendingTransition = StateID::Quit;
-        } else if (serverHealthy.load() && key->code == sf::Keyboard::Key::Enter) {
-            pendingTransition = StateID::Game;
         }
     }
 
     if (serverHealthy.load()) {
         if (const auto* moved = event.getIf<sf::Event::MouseMoved>()) {
             const sf::Vector2f mousePos = context.window.mapPixelToCoords(moved->position);
-            if (startButton) startButton->updateHover(mousePos);
+            if (loginButton) loginButton->updateHover(mousePos);
+            if (createPlayerButton) createPlayerButton->updateHover(mousePos);
         } else if (const auto* pressed = event.getIf<sf::Event::MouseButtonPressed>()) {
             if (pressed->button == sf::Mouse::Button::Left) {
                 const sf::Vector2f clickPos = context.window.mapPixelToCoords(pressed->position);
-                if (startButton && startButton->contains(clickPos)) {
-                    pendingTransition = StateID::Game;
+                if (loginButton && loginButton->contains(clickPos)) {
+                    pendingTransition = StateID::Login;
+                } else if (createPlayerButton && createPlayerButton->contains(clickPos)) {
+                    pendingTransition = StateID::CreatePlayer;
                 }
             }
         }
@@ -224,5 +196,6 @@ void MenuState::render() {
     }
 
     if (subtitleText) context.window.draw(*subtitleText);
-    if (startButton) startButton->draw(context.window);
+    if (loginButton) loginButton->draw(context.window);
+    if (createPlayerButton) createPlayerButton->draw(context.window);
 }

@@ -17,7 +17,7 @@ struct ClientSettings {
 
     std::string apiHost{"127.0.0.1"};
     unsigned short apiPort{8080};
-    std::string playerName{"Alon"};
+    std::optional<std::string> playerName = std::nullopt;
 
     static ClientSettings load(
         const std::string& startupPath = "Config/startup_settings.json",
@@ -69,7 +69,11 @@ struct ClientSettings {
                 }
                 if (data.contains("player") && data["player"].is_object()) {
                     const auto& player = data["player"];
-                    cfg.playerName = player.value("name", cfg.playerName);
+                    if (player.contains("name") && player["name"].is_string()) {
+                        cfg.playerName = player["name"].get<std::string>();
+                    } else {
+                        cfg.playerName = std::nullopt;
+                    }
                 }
             } else {
                 std::cerr << "[Settings] INVALID JSON in: " << *activeFile << "\n";
@@ -97,7 +101,7 @@ struct ClientSettings {
                 {"api_port", apiPort}
             }},
             {"player", {
-                {"name", playerName}
+            {"name", playerName ? nlohmann::json(*playerName) : nlohmann::json(nullptr)}
             }}
         };
 

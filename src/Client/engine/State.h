@@ -11,7 +11,8 @@
 enum class StateID {
     None,
     Menu,
-    Lobby,
+    Login,
+    CreatePlayer,
     Game,
     Quit
 };
