@@ -10,7 +10,7 @@ RUN useradd --create-home appuser
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app/ ./app/
+COPY app ./app/
 
 RUN chown -R appuser:appuser /app
 USER appuser

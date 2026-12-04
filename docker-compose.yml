@@ -1,7 +1,7 @@
 services:
   homepage:
     build:
-      context: ./homepage
+      context: ./src/homepage
       dockerfile: Dockerfile
     image: alonshlit/hide-from-alon-homepage:latest
     container_name: hide-from-alon-homepage
@@ -18,8 +18,8 @@ services:
 
   server:
     build:
-      context: .
-      dockerfile: src/Server/Dockerfile
+      context: ./src/Server
+      dockerfile: Dockerfile
     image: alonshlit/hide-from-alon:latest
     container_name: hide-from-alon-dev
     restart: unless-stopped

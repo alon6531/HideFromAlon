@@ -5,24 +5,25 @@ on:
     branches:
       - 'main'
 
-#CI
 jobs:
-  build_and_publish:
-    if: github.ref == 'refs/heads/main'
-jobs:
-  # CI
   build_and_publish:
     runs-on: self-hosted
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
-      - name: Build and push the image
+      - name: Log in to Docker Hub
+        run: docker login -u alonshlit --password ${{ secrets.DR_PASS }}
+
+      - name: Build and push Game Server image
         run: |
-          docker login -u alonshlit --password ${{ secrets.DR_PASS }}
-          docker build . --tag alonshlit/hide-from-alon:latest
-          docker push alonshlit/hide-from-alon:latest
-          echo "${{ secrets.DR_PASS }}" | docker login -u alonshlit --password-stdin
-          docker build . --tag alonshlit/hide-from-alon:latest
-          docker push alonshlit/hide-from-alon:latest
+            docker build --tag alonshlit/hide-from-alon-server:latest ./src/Server
+            docker push alonshlit/hide-from-alon-server:latest
 
+
+      - name: Build and push HomePage API image
+        run: |
+            docker build --tag alonshlit/hide-from-alon-homepage:latest ./src/HomePage
+            docker push alonshlit/hide-from-alon-homepage:latest
+         
+       
