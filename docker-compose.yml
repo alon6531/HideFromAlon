@@ -1,6 +1,8 @@
 services:
   server:
-    build: .
+    build:
+      context: .
+      dockerfile: src/Server/Dockerfile
     image: alonshlit/hide-from-alon:latest
     container_name: hide-from-alon-dev
     restart: unless-stopped
