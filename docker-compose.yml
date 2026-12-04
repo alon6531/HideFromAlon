@@ -12,7 +12,7 @@ services:
       - "${METRICS_PORT}:9200/tcp"
     environment:
         - SERVER_PORT=${GAME_PORT}
-        - METRICS_PORT=${METRICS_PORT}
+        - METRICS_PORT=9200
 
   prometheus:
     image: prom/prometheus:latest
