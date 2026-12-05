@@ -12,6 +12,13 @@
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <string>
 
+struct PlayerSession {
+    int id{0};
+    std::string username;
+    sf::Color color{sf::Color::White};
+};
+
+
 struct AppContext {
     sf::RenderWindow& window;
     NetClient& net;
@@ -19,6 +26,7 @@ struct AppContext {
     std::string serverHost{"127.0.0.1"};
     unsigned short serverPort{9500};
     std::string authToken{};
+    std::optional<PlayerSession> currentPlayer;
 };
 
 #endif //HIDEFROMALON_APPCONTEXT_H

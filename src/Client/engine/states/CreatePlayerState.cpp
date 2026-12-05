@@ -3,6 +3,10 @@
 #include <SFML/Window/Event.hpp>
 #include <SFML/Window/Mouse.hpp>
 #include <algorithm>
+#include <SFML/Network/Http.hpp>
+#include <nlohmann/json.hpp>
+#include <cstdio>
+
 
 CreatePlayerState::CreatePlayerState(AppContext& ctx)
     : State(ctx),
@@ -80,8 +84,67 @@ void CreatePlayerState::selectColor(std::size_t index) {
 }
 
 void CreatePlayerState::submitCreatePlayer() {
-    // Selected color is available via: colorOptions[selectedColorIndex].color (or .name)
-    // TODO: REST API POST /register
+    std::string username = colorLabelText ? usernameField.value().value: "";
+    std::string password = passwordField ? passwordField.value().value : "";
+    std::string confirmPassword = confirmPasswordField ? confirmPasswordField.value().value : "";
+    std::string selectedColorHex = colorToHex(colorOptions[selectedColorIndex].color);
+
+    bool isValid = statusText ? true: false;
+
+    if (statusText && username.size() < 3) {
+        statusText.value().setString("Username must be at least 3 characters.");
+        isValid = false;
+    } else if (password.size() < 6) {
+        statusText.value().setString("Password must be at least 6 characters.");
+        isValid = false;
+    } else if (password != confirmPassword) {
+        statusText.value().setString("Passwords do not match.");
+        isValid = false;
+    }
+
+    if (isValid) {
+        nlohmann::json payload;
+        payload["username"] = username;
+        payload["password"] = password;
+        payload["color"] = selectedColorHex;
+
+        // Note: sf::Http expects the hostname without "http://"
+        sf::Http http("localhost", 8080);
+        sf::Http::Request request("/register", sf::Http::Request::Method::Post);
+        request.setField("Content-Type", "application/json");
+        request.setBody(payload.dump());
+
+        sf::Http::Response response = http.sendRequest(request, sf::seconds(5.0f));
+        sf::Http::Response::Status status = response.getStatus();
+
+        if (status == sf::Http::Response::Status::Created) {
+            statusText.value().setFillColor(sf::Color::Green);
+            statusText.value().setString("Account created! Returning to home...");
+            redirectToMenu = true;
+            redirectTimer = 1.2f; // Brief delay so the player sees the green confirmation
+        } else if (static_cast<int>(status) == 409) {
+            statusText.value().setFillColor(sf::Color(255, 110, 110));
+            statusText.value().setString("Username is already taken.");
+        } else if (status == sf::Http::Response::Status::ConnectionFailed) {
+            statusText.value().setFillColor(sf::Color(255, 110, 110));
+            statusText.value().setString("Cannot reach server. Check connection.");
+        } else {
+            std::string errorDetail = "Registration failed.";
+            nlohmann::json errorJson = nlohmann::json::parse(response.getBody(), nullptr, false);
+            if (!errorJson.is_discarded() && errorJson.contains("detail") && errorJson["detail"].is_string()) {
+                errorDetail = errorJson["detail"].get<std::string>();
+            }
+            statusText.value().setFillColor(sf::Color(255, 110, 110));
+            statusText.value().setString(errorDetail);
+        }
+
+        // Re-center statusText horizontally after updating its string
+        const sf::Vector2u winSize = context.window.getSize();
+        const float w = static_cast<float>(winSize.x);
+        const sf::FloatRect bounds = statusText.value().getLocalBounds();
+        statusText.value().setOrigin({bounds.position.x + bounds.size.x * 0.5f, bounds.position.y + bounds.size.y * 0.5f});
+        statusText.value().setPosition({w * 0.5f, statusText.value().getPosition().y});
+    }
 }
 
 void CreatePlayerState::layoutUi() {
@@ -250,7 +313,17 @@ StateID CreatePlayerState::update(float dt) {
         if (passwordField) passwordField->syncDisplayText(showCaret);
         if (confirmPasswordField) confirmPasswordField->syncDisplayText(showCaret);
     }
-    return StateID::None;
+
+    if (redirectToMenu) {
+        redirectTimer -= dt;
+        if (redirectTimer <= 0.0f) {
+            pendingTransition = StateID::Menu;
+        }
+    }
+
+    StateID nextState = pendingTransition;
+    pendingTransition = StateID::None;
+    return nextState;
 }
 
 void CreatePlayerState::render() {

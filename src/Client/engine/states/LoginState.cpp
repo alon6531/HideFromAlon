@@ -3,6 +3,9 @@
 #include <SFML/Window/Event.hpp>
 #include <SFML/Window/Mouse.hpp>
 #include <algorithm>
+#include <SFML/Network/Http.hpp>
+#include <nlohmann/json.hpp>
+#include <cstdio>
 
 LoginState::LoginState(AppContext& ctx)
     : State(ctx),
@@ -47,7 +50,73 @@ void LoginState::setActiveField(ActiveField field) {
 }
 
 void LoginState::submitLogin() {
-    // TODO: REST API POST /login
+    std::string username = usernameField ? usernameField->value : "";
+    std::string password = passwordField ? passwordField->value : "";
+    bool isValid = true;
+
+    if (username.empty() || password.empty()) {
+        if (statusText) {
+            statusText->setFillColor(sf::Color(240, 115, 115));
+            statusText->setString("Please enter both username and password.");
+        }
+        isValid = false;
+    }
+
+    if (isValid) {
+        nlohmann::json payload;
+        payload["username"] = username;
+        payload["password"] = password;
+
+        sf::Http http("localhost", 8080);
+        sf::Http::Request request("/login", sf::Http::Request::Method::Post);
+        request.setField("Content-Type", "application/json");
+        request.setBody(payload.dump());
+
+        sf::Http::Response response = http.sendRequest(request, sf::seconds(5.0f));
+        sf::Http::Response::Status status = response.getStatus();
+
+        if (status == sf::Http::Response::Status::Ok) {
+            nlohmann::json data = nlohmann::json::parse(response.getBody(), nullptr, false);
+            if (!data.is_discarded() && data.contains("id") && data.contains("username") && data.contains("color")) {
+                PlayerSession session;
+                session.id = data["id"].get<int>();
+                session.username = data["username"].get<std::string>();
+                session.color = hexToColor(data["color"].get<std::string>());
+
+                context.settings.playerName = session.username;
+                context.currentPlayer = session;
+
+                if (statusText) {
+                    statusText->setFillColor(sf::Color::Green);
+                    statusText->setString("Login successful!");
+                }
+                pendingTransition = StateID::Home;
+            } else if (statusText) {
+                statusText->setFillColor(sf::Color(240, 115, 115));
+                statusText->setString("Unexpected response from server.");
+            }
+        } else if (status == sf::Http::Response::Status::Unauthorized) {
+            if (statusText) {
+                statusText->setFillColor(sf::Color(240, 115, 115));
+                statusText->setString("Invalid username or password.");
+            }
+        } else if (status == sf::Http::Response::Status::ConnectionFailed) {
+            if (statusText) {
+                statusText->setFillColor(sf::Color(240, 115, 115));
+                statusText->setString("Cannot reach server. Check connection.");
+            }
+        } else if (statusText) {
+            statusText->setFillColor(sf::Color(240, 115, 115));
+            statusText->setString("Login failed.");
+        }
+    }
+
+    if (statusText) {
+        const float w = static_cast<float>(context.window.getSize().x);
+        const float h = static_cast<float>(context.window.getSize().y);
+        centerTextOrigin(*statusText);
+        statusText->setPosition({w * 0.5f, h * 0.60f});
+    }
 }
 
 void LoginState::layoutUi() {
@@ -131,17 +200,24 @@ StateID LoginState::handleEvent(const sf::Event& event) {
         }
     } else if (const auto* text = event.getIf<sf::Event::TextEntered>()) {
         UiTextField* target = nullptr;
+        std::size_t maxLen = 32;
+
         if (activeField == ActiveField::Username && usernameField) {
             target = &(*usernameField);
+            maxLen = 32;
         } else if (activeField == ActiveField::Password && passwordField) {
             target = &(*passwordField);
+            maxLen = 128;
         }
 
-        if (target) {
-            target->handleTextEntered(text->unicode);
+        if (target && (text->unicode == 8 || (text->unicode >= 32 && text->unicode < 127))) {
+            target->handleTextEntered(text->unicode, maxLen);
             caretTimer = 0.f;
             showCaret = true;
             target->syncDisplayText(showCaret);
+            if (statusText) {
+                statusText->setString("");
+            }
         }
     }
 
@@ -158,7 +234,9 @@ StateID LoginState::update(float dt) {
         if (usernameField) usernameField->syncDisplayText(showCaret);
         if (passwordField) passwordField->syncDisplayText(showCaret);
     }
-    return StateID::None;
+    const StateID nextState = pendingTransition;
+    pendingTransition = StateID::None;
+    return nextState;
 }
 
 void LoginState::render() {

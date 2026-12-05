@@ -33,4 +33,28 @@ inline void centerTextOrigin(sf::Text& text) {
     });
 }
 
+inline std::string colorToHex(const sf::Color& c) {
+    char buffer[8];
+    std::snprintf(buffer, sizeof(buffer), "#%02x%02x%02x", c.r, c.g, c.b);
+    return std::string(buffer);
+}
+
+inline sf::Color hexToColor(const std::string& hex) {
+    sf::Color result = sf::Color::White;
+    unsigned int r = 255;
+    unsigned int g = 255;
+    unsigned int b = 255;
+
+    if (hex.size() == 7 && hex[0] == '#') {
+        if (std::sscanf(hex.c_str() + 1, "%02x%02x%02x", &r, &g, &b) == 3) {
+            result = sf::Color(
+                static_cast<std::uint8_t>(r),
+                static_cast<std::uint8_t>(g),
+                static_cast<std::uint8_t>(b)
+            );
+        }
+    }
+    return result;
+}
+
 #endif //HIDEFROMALON_UIBASICS_H

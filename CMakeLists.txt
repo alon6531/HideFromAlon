@@ -95,6 +95,8 @@ if(BUILD_CLIENT)
             src/Client/engine/states/CreatePlayerState.h
             src/Client/engine/states/SettingsState.cpp
             src/Client/engine/states/SettingsState.h
+            src/Client/engine/states/HomeState.cpp
+            src/Client/engine/states/HomeState.h
     )
 
     target_include_directories(Client PRIVATE

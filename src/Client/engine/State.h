@@ -15,6 +15,7 @@ enum class StateID {
     CreatePlayer,
     Settings,
     Game,
+    Home,
     Pop,
     Quit
 };

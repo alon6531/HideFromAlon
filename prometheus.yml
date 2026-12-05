@@ -5,3 +5,8 @@ scrape_configs:
   - job_name: 'hide-from-alon'
     static_configs:
       - targets: ['server:9200']
+
+  - job_name: "homepage"
+    metrics_path: /metrics
+    static_configs:
+      - targets: [ "hide-from-alon-homepage:8080" ]

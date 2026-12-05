@@ -5,6 +5,7 @@
 #include "GameEngine.h"
 
 #include "states/CreatePlayerState.h"
+#include "states/HomeState.h"
 #include "states/LoginState.h"
 #include "states/MenuState.h"
 #include "states/SettingsState.h"
@@ -98,6 +99,9 @@ void GameEngine::changeState(StateID nextId) {
                 break;
             case StateID::CreatePlayer:
                 nextState = std::make_unique<CreatePlayerState>(context);
+                break;
+            case StateID::Home:
+                nextState = std::make_unique<HomeState>(context);
                 break;
             case StateID::Game:
                 // nextState = std::make_unique<GameState>(context);

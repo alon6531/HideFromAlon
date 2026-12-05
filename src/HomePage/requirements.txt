@@ -1,3 +1,7 @@
 fastapi[standard]>=0.115.0
 pydantic-settings>=2.6.0
 uvicorn[standard]>=0.32.0
+prometheus-fastapi-instrumentator
+sqlalchemy[asyncio]
+asyncpg
+pwdlib[argon2]

@@ -66,6 +66,8 @@ private:
     std::optional<UiButton> backButton;
 
     StateID pendingTransition{StateID::None};
+    bool redirectToMenu{false};
+    float redirectTimer{0.0f};
 };
 
 

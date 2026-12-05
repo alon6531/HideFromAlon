@@ -1,4 +1,24 @@
 services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: hide-from-alon-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+
   homepage:
     build:
       context: ./src/HomePage
@@ -12,13 +32,16 @@ services:
       - HOMEPAGE_HOST=${HOMEPAGE_HOST}
       - HOMEPAGE_PORT=${HOMEPAGE_PORT}
       - GAME_PORT=${GAME_PORT}
+      - DATABASE_URL=${DATABASE_URL}
     volumes:
       - ./src/HomePage/app:/app/app
-
+    depends_on:
+      postgres:
+        condition: service_healthy
   server:
     build:
-      context: ./src/Server
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: /src/Server/Dockerfile
     image: alonshlit/hide-from-alon:latest
     container_name: hide-from-alon-dev
     restart: unless-stopped
@@ -28,7 +51,7 @@ services:
       - "${METRICS_PORT}:9200/tcp"
     environment:
         - SERVER_PORT=${GAME_PORT}
-        - METRICS_PORT=9200
+        - METRICS_PORT=${METRICS_PORT}
 
   prometheus:
     image: prom/prometheus:latest
@@ -59,3 +82,4 @@ services:
 
 volumes:
   grafana-data:
+  pgdata:
