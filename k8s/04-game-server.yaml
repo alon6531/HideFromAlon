@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: game-server
+  namespace: hide-from-alon
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: game-server
+  template:
+    metadata:
+      labels:
+        app: game-server
+    spec:
+      containers:
+        - name: game-server
+          image: alonshlit/hide-from-alon:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 7777
+              protocol: UDP
+          envFrom:
+            - configMapRef:
+                name: app-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: game-server
+  namespace: hide-from-alon
+spec:
+  type: LoadBalancer
+  selector:
+    app: game-server
+  ports:
+    - name: enet-udp
+      protocol: UDP
+      port: 7777
+      targetPort: 7777
+      nodePort: 30777

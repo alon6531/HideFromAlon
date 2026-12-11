@@ -186,7 +186,6 @@ StateID HomeState::handleEvent(const sf::Event& event) {
 }
 
 StateID HomeState::update(float dt) {
-    (void)dt;
     return StateID::None;
 }
 

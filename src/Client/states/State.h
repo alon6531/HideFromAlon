@@ -5,7 +5,7 @@
 #ifndef HIDEFROMALON_STATE_H
 #define HIDEFROMALON_STATE_H
 
-#include "AppContext.h"
+#include "../engine/AppContext.h"
 #include <SFML/Window/Event.hpp>
 
 enum class StateID {

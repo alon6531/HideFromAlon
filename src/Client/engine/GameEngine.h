@@ -5,7 +5,7 @@
 #ifndef HIDEFROMALON_ENGINE_H
 #define HIDEFROMALON_ENGINE_H
 
-#include "State.h"
+#include "states/State.h"
 
 
 class GameEngine {

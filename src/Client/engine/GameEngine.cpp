@@ -4,11 +4,12 @@
 
 #include "GameEngine.h"
 
-#include "states/CreatePlayerState.h"
-#include "states/HomeState.h"
-#include "states/LoginState.h"
-#include "states/MenuState.h"
-#include "states/SettingsState.h"
+#include "states/Game/GameState.h"
+#include "states/HomePage/CreatePlayerState.h"
+#include "states/HomePage/HomeState.h"
+#include "states/HomePage/LoginState.h"
+#include "states/HomePage/MenuState.h"
+#include "states/HomePage/SettingsState.h"
 
 GameEngine::GameEngine(const std::string& title, ClientSettings cfg)
     : settings(std::move(cfg)),
@@ -104,9 +105,7 @@ void GameEngine::changeState(StateID nextId) {
                 nextState = std::make_unique<HomeState>(context);
                 break;
             case StateID::Game:
-                // nextState = std::make_unique<GameState>(context);
-                isRunning = false;
-                window.close();
+                nextState = std::make_unique<GameState>(context);
                 break;
             case StateID::Quit:
             case StateID::None:

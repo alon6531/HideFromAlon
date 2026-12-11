@@ -6,10 +6,10 @@
 #define HIDEFROMALON_MENUSTATE_H
 
 
-#include "../AppContext.h"
+#include "../../engine/AppContext.h"
 #include "../State.h"
 #include <SFML/Graphics/CircleShape.hpp>
-#include "../Ui/UiButton.h"
+#include "../../engine/Ui/UiButton.h"
 #include <atomic>
 #include <condition_variable>
 #include <optional>

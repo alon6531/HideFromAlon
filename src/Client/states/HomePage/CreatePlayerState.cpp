@@ -109,7 +109,7 @@ void CreatePlayerState::submitCreatePlayer() {
         payload["color"] = selectedColorHex;
 
         // Note: sf::Http expects the hostname without "http://"
-        sf::Http http("localhost", 8080);
+        sf::Http http(context.settings.apiHost, context.settings.apiPort);
         sf::Http::Request request("/register", sf::Http::Request::Method::Post);
         request.setField("Content-Type", "application/json");
         request.setBody(payload.dump());

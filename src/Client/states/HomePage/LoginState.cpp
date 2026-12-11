@@ -67,7 +67,7 @@ void LoginState::submitLogin() {
         payload["username"] = username;
         payload["password"] = password;
 
-        sf::Http http("localhost", 8080);
+        sf::Http http(context.settings.apiHost, context.settings.apiPort);
         sf::Http::Request request("/login", sf::Http::Request::Method::Post);
         request.setField("Content-Type", "application/json");
         request.setBody(payload.dump());

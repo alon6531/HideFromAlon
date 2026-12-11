@@ -82,21 +82,23 @@ if(BUILD_CLIENT)
             src/Client/engine/GameEngine.cpp
             src/Client/engine/GameEngine.h
             src/Client/engine/AppContext.h
-            src/Client/engine/State.h
+            src/Client/states/State.h
             src/Client/engine/ClientSettings.h
-            src/Client/engine/states/MenuState.cpp
-            src/Client/engine/states/MenuState.h
+            src/Client/states/HomePage/MenuState.cpp
+            src/Client/states/HomePage/MenuState.h
             src/Client/engine/Ui/UiButton.h
             src/Client/engine/Ui/UiBasics.h
-            src/Client/engine/states/LoginState.cpp
-            src/Client/engine/states/LoginState.h
+            src/Client/states/HomePage/LoginState.cpp
+            src/Client/states/HomePage/LoginState.h
             src/Client/engine/Ui/UiTextField.h
-            src/Client/engine/states/CreatePlayerState.cpp
-            src/Client/engine/states/CreatePlayerState.h
-            src/Client/engine/states/SettingsState.cpp
-            src/Client/engine/states/SettingsState.h
-            src/Client/engine/states/HomeState.cpp
-            src/Client/engine/states/HomeState.h
+            src/Client/states/HomePage/CreatePlayerState.cpp
+            src/Client/states/HomePage/CreatePlayerState.h
+            src/Client/states/HomePage/SettingsState.cpp
+            src/Client/states/HomePage/SettingsState.h
+            src/Client/states/HomePage/HomeState.cpp
+            src/Client/states/HomePage/HomeState.h
+            src/Client/states/Game/GameState.cpp
+            src/Client/states/Game/GameState.h
     )
 
     target_include_directories(Client PRIVATE

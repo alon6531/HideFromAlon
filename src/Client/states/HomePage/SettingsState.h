@@ -6,10 +6,10 @@
 #define HIDEFROMALON_SETTINGSSTATE_H
 
 
-#include "../AppContext.h"
+#include "../../engine/AppContext.h"
 #include "../State.h"
-#include "../Ui/UiButton.h"
-#include "../Ui/UiTextField.h"
+#include "../../engine/Ui/UiButton.h"
+#include "../../engine/Ui/UiTextField.h"
 #include <array>
 #include <cstddef>
 #include <optional>

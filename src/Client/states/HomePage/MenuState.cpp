@@ -49,7 +49,7 @@ void MenuState::startHealthCheck() {
     const unsigned short port = context.settings.apiPort;
 
     healthWorker = std::jthread([this, host, port]() {
-        sf::Http http("http://" + host, port);
+        sf::Http http(host, port);
         sf::Http::Request request("/health", sf::Http::Request::Method::Get);
 
         while (!stopHealthWorker.load()) {
