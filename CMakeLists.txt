@@ -8,7 +8,11 @@ if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW)
 endif()
 
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+
 include(FetchContent)
+
+option(BUILD_CLIENT "Build the SFML graphical client" ON)
 
 # enet
 FetchContent_Declare(
@@ -33,30 +37,84 @@ FetchContent_MakeAvailable(prometheus-cpp)
 
 # Server
 add_executable(Server
-        src/Server/main.cpp
-        src/Server/NetServer.cpp
-        src/Server/NetServer.h
-        src/Server/Config.h
+        src/Server/game/main.cpp
+        src/Server/game/NetServer.cpp
+        src/Server/game/NetServer.h
+        src/Server/game/Config.h
 )
 target_include_directories(Server PRIVATE
         "${enet_SOURCE_DIR}/include"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Server"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/Server/game"
 )
 target_link_libraries(Server PRIVATE enet prometheus-cpp::pull)
 
-# Client
-add_executable(Client
-        src/Client/main.cpp
-        src/Client/NetClient.cpp
-        src/Client/NetClient.h
-)
-target_include_directories(Client PRIVATE
-        "${enet_SOURCE_DIR}/include"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Client"
-)
-target_link_libraries(Client PRIVATE enet)
-
 if(WIN32)
     target_link_libraries(Server PRIVATE ws2_32 winmm)
-    target_link_libraries(Client PRIVATE ws2_32 winmm)
+endif()
+
+# Client (with SFML & nlohmann/json)
+if(BUILD_CLIENT)
+    set(SFML_BUILD_AUDIO OFF CACHE BOOL "" FORCE)
+    set(SFML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(SFML_BUILD_TEST_SUITE OFF CACHE BOOL "" FORCE)
+
+    FetchContent_Declare(
+            sfml
+            GIT_REPOSITORY https://github.com/SFML/SFML.git
+            GIT_TAG 3.0.0
+            GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(sfml)
+
+    set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(
+            nlohmann_json
+            GIT_REPOSITORY https://github.com/nlohmann/json.git
+            GIT_TAG v3.11.3
+            GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(nlohmann_json)
+
+    add_executable(Client
+            src/Client/main.cpp
+            src/Client/NetClient.cpp
+            src/Client/NetClient.h
+            src/Client/engine/GameEngine.cpp
+            src/Client/engine/GameEngine.h
+            src/Client/engine/AppContext.h
+            src/Client/states/State.h
+            src/Client/engine/ClientSettings.h
+            src/Client/states/HomePage/MenuState.cpp
+            src/Client/states/HomePage/MenuState.h
+            src/Client/engine/Ui/UiButton.h
+            src/Client/engine/Ui/UiBasics.h
+            src/Client/states/HomePage/LoginState.cpp
+            src/Client/states/HomePage/LoginState.h
+            src/Client/engine/Ui/UiTextField.h
+            src/Client/states/HomePage/CreatePlayerState.cpp
+            src/Client/states/HomePage/CreatePlayerState.h
+            src/Client/states/HomePage/SettingsState.cpp
+            src/Client/states/HomePage/SettingsState.h
+            src/Client/states/HomePage/HomeState.cpp
+            src/Client/states/HomePage/HomeState.h
+            src/Client/states/Game/GameState.cpp
+            src/Client/states/Game/GameState.h
+    )
+
+    target_include_directories(Client PRIVATE
+            "${enet_SOURCE_DIR}/include"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/Client"
+    )
+    target_link_libraries(Client PRIVATE
+            enet
+            nlohmann_json::nlohmann_json
+            SFML::Graphics
+            SFML::Window
+            SFML::System
+            SFML::Network
+    )
+
+    if(WIN32)
+        target_link_libraries(Client PRIVATE ws2_32 winmm)
+    endif()
 endif()
